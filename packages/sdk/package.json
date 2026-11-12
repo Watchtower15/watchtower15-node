@@ -1,0 +1,13 @@
+{
+  "name": "@watchtower15/sdk",
+  "version": "0.0.0",
+  "description": "The WatchTower15 SDK for Node.js",
+  "license": "MIT",
+  "author": "WatchTower15 <contact@watchtower15.com>",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "exports": { ".": "./src/index.js" },
+  "files": ["src", "README.md", "LICENSE"],
+  "repository": { "type": "git", "url": "https://github.com/watchtower15/watchtower15-node.git" },
+  "scripts": { "test": "node --test" }
+}
