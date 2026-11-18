@@ -274,12 +274,12 @@ describe('L4 the Logger', () => {
       message: string;
       log_level: string;
       stream_name: string;
-      logged_at: string;
+      logged_at: number;
     }[];
     expect(first?.message).toBe('User ann paid 3 {"user":"ann","amount":3}');
     expect(first?.log_level).toBe('info');
     expect(first?.stream_name).toBe('billing');
-    expect(first?.logged_at).toBe(new Date(T0).toISOString());
+    expect(first?.logged_at).toBe(T0);
     expect(second?.message.startsWith('Payment failed {"order":42}\nError: boom')).toBe(true);
     expect(second?.message).toContain('at ');
     expect(third?.message).toBe('plain');

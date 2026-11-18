@@ -123,7 +123,7 @@ export class Logger {
       if (context.wt15_report !== undefined || context.wt15_level !== undefined) return;
       const line: Record<string, unknown> = {
         message: this.#compose(message, context),
-        logged_at: new Date(this.#clock.now()),
+        logged_at: this.#clock.now(),
         log_level: level,
       };
       if (this.#stream !== null) line.stream_name = this.#stream;
