@@ -1,8 +1,9 @@
 import type { RequestOptions, WriteRequestOptions } from '../api/types.js';
 import type { Clock } from '../core/clock.js';
-import { ConfigurationError, APIUserAbortError, APIConnectionError, AuthenticationError } from '../core/errors.js';
+import { APIUserAbortError, APIConnectionError, AuthenticationError } from '../core/errors.js';
 import type { ClientLogger } from '../core/logger.js';
 import { checkRequestOptions } from '../core/options.js';
+import { missingCredential } from '../core/requirement.js';
 import { forgetMetricsMemo, getFixedSecret, getMetricsToken } from '../core/secrets.js';
 import type { SecretKind } from '../core/secrets.js';
 import { HOUSE } from '../generated/house.js';
@@ -84,7 +85,7 @@ export class Sender {
         ? await getMetricsToken(this.deps.handle, clock.now())
         : getFixedSecret(this.deps.handle, spec.credential);
     if (token === null) {
-      throw new ConfigurationError(`No credential is configured for ${spec.operation === '' ? 'the request' : spec.operation}.`);
+      throw missingCredential(spec.credential);
     }
     const request: WireRequest = {
       method: spec.method,

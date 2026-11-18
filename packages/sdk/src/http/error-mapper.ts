@@ -154,5 +154,12 @@ export function mapFailure(
   if (requestID !== null) parts.push(`request ${requestID}`);
   const message = `WatchTower15 API: ${detail ?? 'the request failed'} (${parts.join(', ')})`;
   const Failure = CLASSES[kindFor(api, status, code)] ?? APIError;
-  return new Failure(message, { ...base, code, detail, requestID, problem: body });
+  return new Failure(message, {
+    ...base,
+    response: requestID === null || requestID === response.requestID ? response : { ...response, requestID },
+    code,
+    detail,
+    requestID,
+    problem: body,
+  });
 }

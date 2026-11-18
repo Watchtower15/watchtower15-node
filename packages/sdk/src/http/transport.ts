@@ -46,7 +46,8 @@ function messageOf(error: unknown): string {
 /** What a failed `fetch` becomes: a connection error holding the code and the message, never the caught object (a custom fetch's error may hold the request). */
 function connectionFailure(error: unknown, operation: string): APIConnectionError {
   const code = codeOf(error);
-  const wasSent = !(code !== null && (NOT_SENT.has(code) || TLS.test(code)));
+  // `bad port`: fetch refuses the ports its specification blocks (9, 25, …) before it connects, so nothing was sent.
+  const wasSent = !((code !== null && (NOT_SENT.has(code) || TLS.test(code))) || messageOf(error).includes('bad port'));
   const reason = `${code ?? 'connection failed'}${messageOf(error) !== '' ? `: ${messageOf(error)}` : ''}`;
   return new APIConnectionError(`WatchTower15 API: the request failed (${reason}).`, { operation, wasSent });
 }

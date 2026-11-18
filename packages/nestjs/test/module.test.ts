@@ -173,7 +173,7 @@ describe('F2 a bad API key', () => {
     aggregator.increment('orders.created', 2);
     expect(await aggregator.flush({ final: true })).toMatchObject({ requests: 1, bucketsSent: 1, stopReason: null });
     expect(sent.filter((s) => s.url.includes('/metric-sources/'))).toHaveLength(1);
-    await expect(module.get(WatchTower15).me()).rejects.toThrow(/No credential/);
+    await expect(module.get(WatchTower15).me()).rejects.toThrow(/needs the API key/);
     await module.close();
   });
 });

@@ -1,5 +1,6 @@
 import type { RequestOptions } from '../api/types.js';
-import { ConfigurationError, APIError, InvalidPayloadError } from '../core/errors.js';
+import { APIError, InvalidPayloadError } from '../core/errors.js';
+import { missingCredential } from '../core/requirement.js';
 import { getFixedSecret, getMetricsToken, hasSecret } from '../core/secrets.js';
 import type { SecretKind } from '../core/secrets.js';
 import type { Clock } from '../core/clock.js';
@@ -80,15 +81,12 @@ abstract class Publisher {
   protected async tokenHash(kind: 'logs' | 'metrics'): Promise<string> {
     const slot: SecretKind = kind;
     if (!hasSecret(this.deps.handle, slot)) {
-      throw new ConfigurationError(
-        `No ${kind === 'metrics' ? 'metrics token' : 'logs token'} is configured: ingest.${kind}.push() needs one.`,
-        kind === 'metrics' ? 'metricsToken' : 'logsToken',
-      );
+      throw missingCredential(slot);
     }
     const token =
       kind === 'metrics' ? await getMetricsToken(this.deps.handle, this.deps.clock.now()) : getFixedSecret(this.deps.handle, 'logs');
     if (token === null) {
-      throw new ConfigurationError(`No ${kind === 'metrics' ? 'metrics token' : 'logs token'} is configured.`);
+      throw missingCredential(slot);
     }
     return sha256Hex(token);
   }
@@ -190,7 +188,7 @@ abstract class Publisher {
         if (error instanceof APIError && done > 0) error.partialResult = result();
         throw error;
       }
-      const data = outcome.data;
+      const data = isPlain(outcome.data.data) ? outcome.data.data : outcome.data;
       done += 1;
       last = outcome.response;
       sent += chunk.count;
@@ -260,7 +258,7 @@ export class MetricsPublisher extends Publisher {
       policy: 'read',
       ...(options === undefined ? {} : { options }),
     });
-    return new MetricSourceListing(result.data, result.response);
+    return new MetricSourceListing(isPlain(result.data.data) ? result.data.data : result.data, result.response);
   }
 }
 

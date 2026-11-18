@@ -181,7 +181,7 @@ describe('C7 retries per policy', () => {
     });
     await expect(
       sender.execute({ api: 'v1', credential: 'api', operation: 'op.none', method: 'GET', url: 'https://x.example/v1/a', policy: 'read' }),
-    ).rejects.toThrow(/No credential is configured for op.none/);
+    ).rejects.toThrow(/needs the API key.*WT15_API_KEY/);
     expect(script.calls).toHaveLength(0);
   });
 });

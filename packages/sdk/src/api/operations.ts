@@ -40,7 +40,10 @@ function keyOf(options: RequestOptions | WriteRequestOptions | undefined): strin
 /** A caller's `idempotencyKey`: 1 to 255 visible ASCII characters (RET-12 refuses one on a read, in `run()`). */
 export function checkIdempotencyKey(value: unknown): string {
   if (typeof value !== 'string' || !KEY.test(value)) {
-    throw new ConfigurationError('The request option `idempotencyKey` must be 1 to 255 visible ASCII characters.', 'idempotencyKey');
+    throw new ConfigurationError(
+      'The request option `idempotencyKey` (`idempotency_key`) must be 1 to 255 visible ASCII characters.',
+      'idempotencyKey',
+    );
   }
   return value;
 }
@@ -112,7 +115,10 @@ export class OperationsRunner implements OperationRunner {
       const callerKey = keyOf(options);
       if (callerKey !== undefined) {
         if (method === 'GET' || method === 'PATCH') {
-          throw new ConfigurationError(`The request option \`idempotencyKey\` is refused on a ${method}.`, 'idempotencyKey');
+          throw new ConfigurationError(
+            `The request option \`idempotencyKey\` (\`idempotency_key\`) is refused on a ${method}.`,
+            'idempotencyKey',
+          );
         }
         checkIdempotencyKey(callerKey);
       }
@@ -224,7 +230,7 @@ export class OperationsRunner implements OperationRunner {
     if (callerKey !== undefined) {
       if (!write) {
         throw new ConfigurationError(
-          `The request option \`idempotencyKey\` is for a write, and ${operationId} is a read.`,
+          `The request option \`idempotencyKey\` (\`idempotency_key\`) is for a write, and ${operationId} is a read.`,
           'idempotencyKey',
         );
       }

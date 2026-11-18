@@ -5,6 +5,7 @@ import type { Clock } from './clock.js';
 import { CredentialFormat } from './credentials.js';
 import type { CredentialKind } from './credentials.js';
 import { ConfigurationError } from './errors.js';
+import { variableFor } from './requirement.js';
 import type { ClientLogger } from './logger.js';
 import type { MetricsTokenProvider } from './secrets.js';
 import { trimWhitespace } from './text.js';
@@ -126,7 +127,7 @@ export function credential(value: string | undefined, option: string, kind: Cred
   const actual = CredentialFormat.kindOf(text);
   if (actual !== null && actual !== kind) {
     throw new ConfigurationError(
-      `This is ${CredentialFormat.describe(text)}: pass it as \`${CredentialFormat.optionFor(actual)}\`, not \`${option}\`.`,
+      `This is ${CredentialFormat.describe(text)}: pass it as \`${CredentialFormat.optionFor(actual)}\` (${variableFor(CredentialFormat.optionFor(actual)) ?? 'its environment variable'}), not \`${option}\`.`,
       option,
     );
   }

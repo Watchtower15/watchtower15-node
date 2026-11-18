@@ -30,12 +30,12 @@ export class Scans extends GeneratedScans {
     const { clock } = this.runner;
     const deadline = clock.now() + timeoutMs;
     for (;;) {
-      const scan = await this.view(scanUuid);
+      const { data: scan, response } = await this.view(scanUuid).withResponse();
       if (scan.status !== 'queued' && scan.status !== 'running') {
         return scan;
       }
       if (clock.now() + pollIntervalMs > deadline) {
-        throw new WaiterTimeoutError(`The scan ${scanUuid} was still ${scan.status} after ${timeoutMs} ms.`, scan);
+        throw new WaiterTimeoutError(`The scan ${scanUuid} was still ${scan.status} after ${timeoutMs} ms.`, scan, response);
       }
       await clock.sleep(pollIntervalMs);
     }

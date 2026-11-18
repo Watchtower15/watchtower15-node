@@ -201,13 +201,21 @@ export class ServiceUnavailableError extends APIError {}
 /** Any other 5xx. */
 export class ServerError extends APIError {}
 
-/** `scans.waitUntilFinished()` gave up: the scan was still running at `timeoutMs`. */
+/** `scans.waitUntilFinished()` gave up: the scan was still running at `timeoutMs`. It carries the last poll's answer: its status and request id. */
 export class WaiterTimeoutError extends WatchTower15Error {
   /** The scan as last read. */
   readonly scan: unknown;
+  /** The HTTP status of the last poll, `null` when none was kept. */
+  readonly status: number | null;
+  readonly requestID: string | null;
+  /** The last poll's answer. */
+  readonly response: ResponseInfo | null;
 
-  constructor(message: string, scan: unknown = null) {
+  constructor(message: string, scan: unknown = null, response: ResponseInfo | null = null) {
     super(message);
     this.scan = scan;
+    this.response = response;
+    this.status = response?.status ?? null;
+    this.requestID = response?.requestID ?? null;
   }
 }
