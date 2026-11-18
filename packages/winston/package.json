@@ -47,7 +47,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown"
+    "build": "tsdown",
+    "test": "vitest run --root ../.. --project unit packages/winston"
   },
   "dependencies": {
     "winston-transport": "^4.9.0"

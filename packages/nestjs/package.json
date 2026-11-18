@@ -63,7 +63,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown"
+    "build": "tsdown",
+    "test": "vitest run --root ../.. --project unit packages/nestjs"
   },
   "devDependencies": {
     "@nestjs/common": "12.5.1",

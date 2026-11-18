@@ -13,7 +13,9 @@ const proc = (
   }
 ).process;
 
-proc.exitCode = await runCli(proc.argv.slice(2), proc.env, {
+void runCli(proc.argv.slice(2), proc.env, {
   out: (text) => void proc.stdout.write(text),
   err: (text) => void proc.stderr.write(text),
+}).then((code) => {
+  proc.exitCode = code;
 });
