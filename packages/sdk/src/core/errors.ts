@@ -2,6 +2,7 @@
 
 import type { EpochMillis } from '../api/types.js';
 import type { ResponseInfo } from '../http/response-info.js';
+import type { IngestResult } from '../ingest/result.js';
 
 const BRAND = Symbol.for('watchtower15.error');
 const KINDS = Symbol.for('watchtower15.error.kinds');
@@ -83,7 +84,7 @@ export class APIError extends WatchTower15Error {
   readonly operation: string;
   readonly response: ResponseInfo | null;
   /** What the chunks accepted before this failure hold, for a push that failed part way. */
-  partialResult: unknown = null;
+  partialResult: IngestResult | null = null;
 
   constructor(message: string, init: APIErrorInit = {}) {
     super(message);

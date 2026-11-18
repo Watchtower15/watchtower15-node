@@ -1,4 +1,5 @@
 import { OperationsRunner } from './api/operations.js';
+import { IngestServices } from './ingest/publish.js';
 import type { RequestOptions, WriteRequestOptions } from './api/types.js';
 import type { APIPromise } from './http/api-promise.js';
 import type { MeView } from './generated/models/MeView.js';
@@ -84,6 +85,9 @@ export interface WatchTower15 extends Resources {}
  */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- every area of Resources is assigned in the constructor from createResources()
 export class WatchTower15 {
+  /** The metric and log publishers: `ingest.metrics.push()`, `ingest.metrics.list()` and `ingest.logs.push()`. */
+  readonly ingest: IngestServices;
+
   /**
    * A client from `WT15_API_KEY`, `WT15_METRICS_TOKEN`, `WT15_LOGS_TOKEN`, `WT15_API_URL` and `WT15_INGEST_URL` of `process.env` (the first non-empty after
    * trimming), an override winning. The constructor reads no environment.
@@ -179,6 +183,7 @@ export class WatchTower15 {
       }),
     };
     states.set(this, state);
+    this.ingest = new IngestServices({ sender: state.sender, handle: this, ingestUrl, clock });
     const runner = new OperationsRunner({ sender: state.sender, apiUrl, clock });
     runners.set(this, runner);
     Object.assign(this, createResources(runner));

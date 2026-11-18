@@ -34,3 +34,6 @@ export {
 export type { RateLimitInfo, ResponseInfo } from './http/response-info.js';
 export type { Resources } from './generated/resources.js';
 export * from './generated/index.js';
+export { IngestResult, MetricSourceListing } from './ingest/result.js';
+export type { SourceMetric } from './ingest/result.js';
+export type { IngestPushOptions } from './ingest/publish.js';

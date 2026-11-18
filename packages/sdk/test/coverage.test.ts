@@ -31,6 +31,16 @@ describe('G1 coverage', () => {
     }
   });
 
+  it('maps the three ingest operations to the publishers', () => {
+    expect(client.ingest.metrics).toHaveProperty('push');
+    expect(client.ingest.metrics).toHaveProperty('list');
+    expect(client.ingest.logs).toHaveProperty('push');
+    if (ir === null) return;
+    const mapped = ['metricSources.ingest', 'metricSources.metricsList', 'logSources.ingest'];
+    const ingest = ir.operations.filter((o) => o.document === 'ingest').map((o) => o.id);
+    expect(ingest.sort()).toEqual(mapped.sort());
+  });
+
   it("covers every /v1 operation of SDK 10's IR, so a new one in the spec fails this test", () => {
     if (ir === null) return;
     const v1 = ir.operations.filter((o) => o.document === 'v1').map((o) => o.id);

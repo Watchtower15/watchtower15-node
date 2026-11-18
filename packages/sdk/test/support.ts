@@ -13,6 +13,8 @@ export interface Recorded {
   method: string;
   headers: Record<string, string>;
   body: string | null;
+  /** The body as bytes, when it was sent as bytes (a gzipped ingest chunk). */
+  bytes?: Uint8Array;
 }
 
 /** A fetch that answers from a script, in order, and records each request it was handed. */
@@ -30,6 +32,7 @@ export function scripted(steps: Step[]): { fetch: typeof fetch; calls: Recorded[
       method: init?.method ?? 'GET',
       headers,
       body: typeof body === 'string' ? body : body === null || body === undefined ? null : '<bytes>',
+      ...(body instanceof Uint8Array ? { bytes: body } : {}),
     });
     const step = steps[Math.min(at, steps.length - 1)];
     at += 1;
