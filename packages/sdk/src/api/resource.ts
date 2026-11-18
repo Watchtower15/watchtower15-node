@@ -7,8 +7,18 @@ import type { RequestOptions, WriteRequestOptions } from './types.js';
  * generated imports `src/client.ts`.
  */
 export interface OperationRunner {
-  call<T>(operationId: string, pathIds: readonly string[], params: object | undefined, options: RequestOptions | WriteRequestOptions | undefined): APIPromise<T>;
-  page<T, M = unknown>(operationId: string, pathIds: readonly string[], params: object | undefined, options: RequestOptions | undefined): PagePromise<Page<T, M>>;
+  call<T>(
+    operationId: string,
+    pathIds: readonly string[],
+    params: object | undefined,
+    options: RequestOptions | WriteRequestOptions | undefined,
+  ): APIPromise<T>;
+  page<T, M = unknown>(
+    operationId: string,
+    pathIds: readonly string[],
+    params: object | undefined,
+    options: RequestOptions | undefined,
+  ): PagePromise<Page<T, M>>;
 }
 
 /** The base of every generated resource class. */

@@ -5,7 +5,12 @@ import type { RequestOptions, WriteRequestOptions } from './types.js';
 
 /** Runs the generated operations (D9, D12, D13): path and query encoding, keys, policies, paging. Row 4.1 fills the bodies. */
 export class OperationsRunner implements OperationRunner {
-  call<T>(operationId: string, pathIds: readonly string[], params: object | undefined, options: RequestOptions | WriteRequestOptions | undefined): APIPromise<T> {
+  call<T>(
+    operationId: string,
+    pathIds: readonly string[],
+    params: object | undefined,
+    options: RequestOptions | WriteRequestOptions | undefined,
+  ): APIPromise<T> {
     void operationId;
     void pathIds;
     void params;
@@ -13,7 +18,12 @@ export class OperationsRunner implements OperationRunner {
     throw new Error('not implemented');
   }
 
-  page<T, M = unknown>(operationId: string, pathIds: readonly string[], params: object | undefined, options: RequestOptions | undefined): PagePromise<Page<T, M>> {
+  page<T, M = unknown>(
+    operationId: string,
+    pathIds: readonly string[],
+    params: object | undefined,
+    options: RequestOptions | undefined,
+  ): PagePromise<Page<T, M>> {
     void operationId;
     void pathIds;
     void params;

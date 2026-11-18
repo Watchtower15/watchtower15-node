@@ -1,0 +1,62 @@
+{
+  "name": "@watchtower15/pino",
+  "version": "1.0.0",
+  "description": "A pino transport that ships logs to WatchTower15.",
+  "keywords": [
+    "watchtower15",
+    "monitoring",
+    "observability",
+    "pino",
+    "logging",
+    "transport"
+  ],
+  "homepage": "https://developer.watchtower15.com/sdks/node/pino/",
+  "bugs": {
+    "url": "https://github.com/watchtower15/watchtower15-node/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watchtower15/watchtower15-node.git",
+    "directory": "packages/pino"
+  },
+  "license": "MIT",
+  "author": "WatchTower15 <contact@watchtower15.com>",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown"
+  },
+  "dependencies": {
+    "pino-abstract-transport": "^3.0.0"
+  },
+  "devDependencies": {
+    "pino": "10.4.0"
+  },
+  "peerDependencies": {
+    "@watchtower15/sdk": "^1.0.0",
+    "pino": "^9.0.0 || ^10.0.0"
+  }
+}

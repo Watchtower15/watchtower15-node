@@ -3,5 +3,38 @@
   "private": true,
   "version": "0.0.0",
   "license": "MIT",
-  "workspaces": ["packages/*"]
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc -b --noEmit",
+    "build": "npm run build -w @watchtower15/sdk && npm run build -w @watchtower15/pino && npm run build -w @watchtower15/winston && npm run build -w @watchtower15/nestjs",
+    "test:unit": "vitest run --project unit",
+    "test": "npm run test:unit",
+    "test:types": "node packages/sdk/test/types/run.mjs",
+    "publint": "npm exec --workspaces -- publint --strict",
+    "attw": "npm exec --workspaces -- attw --pack .",
+    "pack:check": "npm pack --workspaces --dry-run",
+    "audit:prod": "npm audit --omit=dev",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run publint && npm run attw && npm run test:types && npm run pack:check && npm run audit:prod"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.5",
+    "eslint": "10.15.0",
+    "prettier": "3.10.1",
+    "publint": "0.3.25",
+    "tsdown": "0.23.7",
+    "typescript": "6.0.3",
+    "typescript-5.0": "npm:typescript@5.0.4",
+    "typescript-6": "npm:typescript@6.0.3",
+    "typescript-7": "npm:typescript@7.0.2",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.1"
+  }
 }

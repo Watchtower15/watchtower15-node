@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "isolatedDeclarations": true,
+    "declaration": true,
+    "skipLibCheck": false,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@watchtower15/sdk": ["./packages/sdk/src/index.ts"],
+      "@watchtower15/sdk/testing": ["./packages/sdk/src/testing/index.ts"]
+    }
+  }
+}

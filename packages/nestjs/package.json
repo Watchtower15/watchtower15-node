@@ -1,0 +1,82 @@
+{
+  "name": "@watchtower15/nestjs",
+  "version": "1.0.0",
+  "description": "A NestJS module for WatchTower15: the client, the metrics aggregator and a log forwarder as providers.",
+  "keywords": [
+    "watchtower15",
+    "monitoring",
+    "observability",
+    "nestjs",
+    "nest"
+  ],
+  "homepage": "https://developer.watchtower15.com/sdks/node/nestjs/",
+  "bugs": {
+    "url": "https://github.com/watchtower15/watchtower15-node/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watchtower15/watchtower15-node.git",
+    "directory": "packages/nestjs"
+  },
+  "license": "MIT",
+  "author": "WatchTower15 <contact@watchtower15.com>",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "typesVersions": {
+    "*": {
+      "testing": [
+        "./dist/testing.d.cts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.mts",
+        "default": "./dist/testing.mjs"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.5.1",
+    "@nestjs/core": "12.5.1",
+    "@nestjs/testing": "12.5.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "peerDependencies": {
+    "@watchtower15/sdk": "^1.0.0",
+    "@nestjs/common": "^11.0.0 || ^12.0.0",
+    "@nestjs/core": "^11.0.0 || ^12.0.0",
+    "reflect-metadata": "^0.1.12 || ^0.2.0",
+    "rxjs": "^7.1.0"
+  }
+}

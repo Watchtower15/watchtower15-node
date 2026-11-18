@@ -1,0 +1,62 @@
+{
+  "name": "@watchtower15/winston",
+  "version": "1.0.0",
+  "description": "A winston transport that ships logs to WatchTower15.",
+  "keywords": [
+    "watchtower15",
+    "monitoring",
+    "observability",
+    "winston",
+    "logging",
+    "transport"
+  ],
+  "homepage": "https://developer.watchtower15.com/sdks/node/winston/",
+  "bugs": {
+    "url": "https://github.com/watchtower15/watchtower15-node/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watchtower15/watchtower15-node.git",
+    "directory": "packages/winston"
+  },
+  "license": "MIT",
+  "author": "WatchTower15 <contact@watchtower15.com>",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown"
+  },
+  "dependencies": {
+    "winston-transport": "^4.9.0"
+  },
+  "devDependencies": {
+    "winston": "3.19.0"
+  },
+  "peerDependencies": {
+    "@watchtower15/sdk": "^1.0.0",
+    "winston": "^3.0.0"
+  }
+}

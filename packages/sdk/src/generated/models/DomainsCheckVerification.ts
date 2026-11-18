@@ -33,7 +33,7 @@ export interface DomainsCheckVerification {
   /** Epoch milliseconds. Until when an unverified apex is looked up again; null when the apex is verified or has no verification. */
   recheck_until: EpochMillis | null;
   /** One of `none`, `pending`, `verified`, `lost`. */
-  status: string | DomainsCheckVerificationStatus;
+  status: DomainsCheckVerificationStatus;
   /** The version of the terms the authoriser accepted; null when none were accepted. */
   terms_version: string | null;
   /** The host of the TXT record to publish. */

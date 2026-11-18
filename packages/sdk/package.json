@@ -1,13 +1,73 @@
 {
   "name": "@watchtower15/sdk",
-  "version": "0.0.0",
-  "description": "The WatchTower15 SDK for Node.js",
+  "version": "1.0.0",
+  "description": "The official WatchTower15 SDK for Node.js: the REST API, metric and log ingest, a metrics aggregator, a log shipper and test fakes.",
+  "keywords": [
+    "watchtower15",
+    "monitoring",
+    "observability",
+    "sdk",
+    "metrics",
+    "logs",
+    "api"
+  ],
+  "homepage": "https://developer.watchtower15.com/sdks/node/",
+  "bugs": {
+    "url": "https://github.com/watchtower15/watchtower15-node/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watchtower15/watchtower15-node.git",
+    "directory": "packages/sdk"
+  },
   "license": "MIT",
   "author": "WatchTower15 <contact@watchtower15.com>",
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "exports": { ".": "./src/index.js" },
-  "files": ["src", "README.md", "LICENSE"],
-  "repository": { "type": "git", "url": "https://github.com/watchtower15/watchtower15-node.git" },
-  "scripts": { "test": "node --test" }
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "typesVersions": {
+    "*": {
+      "testing": [
+        "./dist/testing.d.cts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.mts",
+        "default": "./dist/testing.mjs"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "watchtower15": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown"
+  }
 }

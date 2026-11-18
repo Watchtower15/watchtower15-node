@@ -1,0 +1,7 @@
+packages/sdk/src/generated/
+dist/
+coverage/
+.next/
+node_modules/
+package-lock.json
+*.tsbuildinfo
