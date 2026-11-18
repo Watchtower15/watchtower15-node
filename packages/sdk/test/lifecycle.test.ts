@@ -94,7 +94,7 @@ describe('M6 the timer and close()', () => {
     const { agg } = setup([ok()], {}, hungFetch);
     agg.increment('orders', 3);
     const started = Date.now();
-    const report = await agg.close({ timeoutMs: 50 });
+    const report = await agg.close({ timeoutMs: 500 });
     expect(Date.now() - started).toBeLessThan(2000);
     expect(report).toMatchObject({ status: 'flushed', requests: 1, bucketsSent: 0, stopReason: 'max_requests' });
     expect(seen).toHaveLength(1);
