@@ -37,3 +37,7 @@ export * from './generated/index.js';
 export { IngestResult, MetricSourceListing } from './ingest/result.js';
 export type { SourceMetric } from './ingest/result.js';
 export type { IngestPushOptions } from './ingest/publish.js';
+export { Aggregator } from './metrics/aggregator.js';
+export type { AggregatorOptions } from './metrics/aggregator.js';
+export { FlushReport } from './metrics/report.js';
+export type { StopReason } from './metrics/report.js';
