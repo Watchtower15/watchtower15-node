@@ -23,6 +23,9 @@ import { maskedSecret, storeSecrets } from './core/secrets.js';
 import type { MetricsTokenProvider } from './core/secrets.js';
 import { checkBaseUrl } from './core/url.js';
 import { createResources } from './generated/resources.js';
+import { Sender } from './http/sender.js';
+import { noteDeprecation } from './core/deprecation.js';
+import { userAgentFor } from './core/user-agent.js';
 import type { Resources } from './generated/resources.js';
 
 /** What a client holds besides its credentials: read by the sender and the publishers, never part of the client's own properties. */
@@ -35,6 +38,10 @@ export interface ClientState {
   readonly fetch: typeof fetch | undefined;
   readonly logger: ClientLogger;
   readonly clock: Clock;
+  /** `name/version` of the framework an integration named with `useFramework()`, or `null`. */
+  framework: string | null;
+  /** The sender every call of this client goes through. */
+  readonly sender: Sender;
 }
 
 const states = new WeakMap<object, ClientState>();
@@ -139,17 +146,47 @@ export class WatchTower15 {
     const ingestUrl = checkBaseUrl(options.ingestUrl ?? DEFAULT_INGEST_URL, 'ingestUrl');
 
     storeSecrets(this, apiKey, metricsToken, logsToken);
-    states.set(this, {
+    const logger = options.logger ?? silentLogger;
+    const state: ClientState = {
       apiUrl,
       ingestUrl,
       timeout,
       maxRetries,
       appInfo,
       fetch: options.fetch,
-      logger: options.logger ?? silentLogger,
+      logger,
       clock,
-    });
+      framework: null,
+      sender: new Sender({
+        handle: this,
+        fetch: options.fetch,
+        logger,
+        clock,
+        timeout,
+        maxRetries,
+        userAgent: (): string => userAgentFor(state.framework, state.appInfo),
+        observe: (operation: string, headers: Headers): void => noteDeprecation(operation, headers, logger),
+      }),
+    };
+    states.set(this, state);
     Object.assign(this, createResources(new OperationsRunner()));
+  }
+
+  /**
+   * An integration names its framework once, so the `User-Agent` says so (`nestjs/12.0.0`). Internal: for `@watchtower15/nestjs` and its like.
+   *
+   * @internal
+   * @throws ConfigurationError when the name or version has an invalid form, or a framework was already named
+   */
+  useFramework(name: string, version: string): void {
+    const state = stateOf(this);
+    if (state.framework !== null) {
+      throw new ConfigurationError('The framework is already set.', 'framework');
+    }
+    if (!/^[a-z0-9-]+$/.test(name) || !/^[0-9A-Za-z.+-]+$/.test(version)) {
+      throw new ConfigurationError('The framework name or version has an invalid form.', 'framework');
+    }
+    state.framework = `${name}/${version}`;
   }
 
   /** What a dump of the client shows: each credential masked, the settings as they are. */
