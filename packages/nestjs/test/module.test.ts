@@ -177,3 +177,20 @@ describe('F2 a bad API key', () => {
     await module.close();
   });
 });
+
+describe('D23 forTesting', () => {
+  it('binds the fakes under the classes and the tokens', async () => {
+    const { WatchTower15Module: Testing } = await import('../src/testing.js');
+    const { FakeAggregator, FakeClient } = await import('../src/testing.js');
+    const module = await Test.createTestingModule({ imports: [Testing.forTesting()] }).compile();
+    const client = module.get(WatchTower15);
+    const aggregator = module.get(Aggregator);
+    expect(client).toBeInstanceOf(FakeClient);
+    expect(aggregator).toBeInstanceOf(FakeAggregator);
+    expect(module.get(WATCHTOWER15)).toBe(client);
+    expect(module.get(WATCHTOWER15_AGGREGATOR)).toBe(aggregator);
+    (aggregator as InstanceType<typeof FakeAggregator>).increment('x');
+    (aggregator as InstanceType<typeof FakeAggregator>).assertIncremented('x');
+    await module.close();
+  });
+});
