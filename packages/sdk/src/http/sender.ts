@@ -84,7 +84,7 @@ export class Sender {
         ? await getMetricsToken(this.deps.handle, clock.now())
         : getFixedSecret(this.deps.handle, spec.credential);
     if (token === null) {
-      throw new ConfigurationError(`No credential is configured for ${spec.operation}.`);
+      throw new ConfigurationError(`No credential is configured for ${spec.operation === '' ? 'the request' : spec.operation}.`);
     }
     const request: WireRequest = {
       method: spec.method,
@@ -113,7 +113,7 @@ export class Sender {
         throw error;
       }
 
-      const response = responseInfoOf(wire.status, wire.headers, spec.operation);
+      const response = responseInfoOf(wire.status, wire.headers, spec.operation === '' ? null : spec.operation);
       this.deps.observe?.(spec.operation, wire.headers, response);
       const text = new TextDecoder().decode(wire.bytes);
       const raw = (): Response =>

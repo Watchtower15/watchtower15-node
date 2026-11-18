@@ -22,6 +22,7 @@ export interface RunnerDeps {
   readonly operations?: Readonly<Record<string, OperationInfo>>;
 }
 
+const REQUEST_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const KEY = /^[\x21-\x7e]{1,255}$/;
 
 function params(value: object | undefined): Record<string, unknown> {
@@ -51,9 +52,11 @@ export function checkIdempotencyKey(value: unknown): string {
  */
 export class OperationsRunner implements OperationRunner {
   private readonly deps: RunnerDeps;
+  readonly clock: Clock;
 
   constructor(deps: RunnerDeps) {
     this.deps = deps;
+    this.clock = deps.clock;
   }
 
   call<T>(
@@ -78,6 +81,74 @@ export class OperationsRunner implements OperationRunner {
     return new PagePromise<Page<T, M>>(async (): Promise<ApiResult<Page<T, M>>> => {
       const { page, response, raw } = await this.fetchPage<T, M>(operationId, pathIds, values, options);
       return { data: page, response, raw };
+    });
+  }
+
+  /**
+   * `request()` (D15): an operation newer than the installed SDK, through the same auth, retries and errors. `path` is relative to `/v1`, its `{name}`
+   * placeholders filled from `params` (percent-encoded; the key is then taken out); the rest of a GET's or a DELETE's `params` goes in the query, of a
+   * POST's, PUT's or PATCH's, when any remain, in the JSON body. A POST, PUT or DELETE is keyed (the caller's `idempotencyKey`, or one made for the call and
+   * kept across its retries) and retried as an idempotent write; a GET is a read; a PATCH is never keyed and retried only when nothing was sent. A 204 is a
+   * success for any method, answered `{ data: null }`. Returns the decoded envelope.
+   */
+  request(
+    method: string,
+    path: string,
+    values: object | undefined,
+    options: RequestOptions | WriteRequestOptions | undefined,
+  ): APIPromise<Record<string, unknown>> {
+    return new APIPromise<Record<string, unknown>>(async (): Promise<ApiResult<Record<string, unknown>>> => {
+      if (!REQUEST_METHODS.includes(method)) {
+        throw new ConfigurationError(`The \`method\` must be GET, POST, PUT, PATCH or DELETE, not '${method}'.`, 'method');
+      }
+      // eslint-disable-next-line no-control-regex -- a control character in a path is refused
+      if (typeof path !== 'string' || !path.startsWith('/') || /(:\/\/|\.\.|\?|#|%2e|%2f|[\x00-\x1f\x7f])/i.test(path)) {
+        throw new ConfigurationError(
+          'The `path` must start with `/` and hold no `://`, `..`, `?`, `#`, `%2e`, `%2f` or control character.',
+          'path',
+        );
+      }
+      checkRequestOptions(options);
+      const callerKey = keyOf(options);
+      if (callerKey !== undefined) {
+        if (method === 'GET' || method === 'PATCH') {
+          throw new ConfigurationError(`The request option \`idempotencyKey\` is refused on a ${method}.`, 'idempotencyKey');
+        }
+        checkIdempotencyKey(callerKey);
+      }
+      const rest = params(values);
+      const filled = path.replace(/\{([A-Za-z0-9_]+)\}/g, (_whole, name: string) => {
+        const value = rest[name];
+        if (!(typeof value === 'string' && value !== '') && !(typeof value === 'number' && Number.isFinite(value))) {
+          throw new ConfigurationError(`The placeholder \`{${name}}\` of the path has no value in \`params\`.`, name);
+        }
+        delete rest[name];
+        return encodeComponent(String(value));
+      });
+      const keyed = method === 'POST' || method === 'PUT' || method === 'DELETE';
+      const headers: Record<string, string> = {};
+      if (keyed) headers['Idempotency-Key'] = callerKey ?? crypto.randomUUID();
+      let query = '';
+      let body: string | null = null;
+      if (method === 'GET' || method === 'DELETE') {
+        query = encodeQuery(rest);
+      } else if (Object.keys(rest).length > 0) {
+        body = JSON.stringify(rest);
+        headers['Content-Type'] = 'application/json';
+      }
+      const result = await this.deps.sender.execute({
+        api: 'v1',
+        credential: 'api',
+        operation: '',
+        method,
+        url: `${this.deps.apiUrl}${filled}${query === '' ? '' : `?${query}`}`,
+        policy: method === 'GET' ? 'read' : keyed ? 'idempotent_write' : 'connect_only',
+        body,
+        headers,
+        ...(options === undefined ? {} : { options }),
+        noContentIsSuccess: true,
+      });
+      return { data: result.data, response: result.response, raw: result.raw };
     });
   }
 

@@ -1,4 +1,7 @@
 import { OperationsRunner } from './api/operations.js';
+import type { RequestOptions, WriteRequestOptions } from './api/types.js';
+import type { APIPromise } from './http/api-promise.js';
+import type { MeView } from './generated/models/MeView.js';
 import { systemClock } from './core/clock.js';
 import type { Clock } from './core/clock.js';
 import { ConfigurationError } from './core/errors.js';
@@ -45,6 +48,13 @@ export interface ClientState {
 }
 
 const states = new WeakMap<object, ClientState>();
+const runners = new WeakMap<object, OperationsRunner>();
+
+function runnerOf(client: object): OperationsRunner {
+  const runner = runners.get(client);
+  if (runner === undefined) throw new ConfigurationError('This is not a WatchTower15 client.');
+  return runner;
+}
 
 /** The state of a client, for the SDK's own modules. */
 export function stateOf(client: object): ClientState {
@@ -169,7 +179,31 @@ export class WatchTower15 {
       }),
     };
     states.set(this, state);
-    Object.assign(this, createResources(new OperationsRunner({ sender: state.sender, apiUrl, clock })));
+    const runner = new OperationsRunner({ sender: state.sender, apiUrl, clock });
+    runners.set(this, runner);
+    Object.assign(this, createResources(runner));
+  }
+
+  /** `GET /v1/me`: the API key's own record, its user and its organisation (`public.me.view`). */
+  me(options?: RequestOptions): APIPromise<MeView> {
+    return runnerOf(this).call<MeView>('public.me.view', [], undefined, options);
+  }
+
+  /**
+   * Calls an operation newer than the installed SDK, with the same auth, retries and errors. `method` is GET, POST, PUT, PATCH or DELETE; `path` is relative
+   * to `/v1` (`/servers/{server_uuid}/ports`), its `{name}` placeholders filled from `params`; the rest of `params` goes in the query (GET, DELETE) or a JSON
+   * body (POST, PUT, PATCH). A POST, PUT or DELETE carries an `Idempotency-Key` (yours, or one made for the call and kept across its retries) and is retried
+   * as an idempotent write. Returns the decoded envelope (`data`, and on a list `next_cursor`, `total`, `meta`); a 204 answers `{ data: null }`.
+   *
+   * @throws ConfigurationError before anything is sent, for a method, path or placeholder it will not use
+   */
+  request(
+    method: string,
+    path: string,
+    params?: Record<string, unknown>,
+    options?: RequestOptions | WriteRequestOptions,
+  ): APIPromise<Record<string, unknown>> {
+    return runnerOf(this).request(method, path, params, options);
   }
 
   /**

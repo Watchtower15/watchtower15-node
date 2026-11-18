@@ -1,3 +1,4 @@
+import type { Clock } from '../core/clock.js';
 import type { APIPromise } from '../http/api-promise.js';
 import type { Page, PagePromise } from './page.js';
 import type { RequestOptions, WriteRequestOptions } from './types.js';
@@ -7,6 +8,8 @@ import type { RequestOptions, WriteRequestOptions } from './types.js';
  * generated imports `src/client.ts`.
  */
 export interface OperationRunner {
+  /** The client's clock (D33): the waiter reads and sleeps on it. */
+  readonly clock: Clock;
   call<T>(
     operationId: string,
     pathIds: readonly string[],
@@ -23,7 +26,7 @@ export interface OperationRunner {
 
 /** The base of every generated resource class. */
 export class APIResource {
-  private readonly runner: OperationRunner;
+  protected readonly runner: OperationRunner;
 
   constructor(runner: OperationRunner) {
     this.runner = runner;
