@@ -17,8 +17,10 @@ export function createApp({ metrics }) {
  */
 export function listen(app, metrics, port) {
   const server = serve({ fetch: app.fetch, port });
-  server.on('close', () => {
-    void metrics.close();
+  const closed = new Promise((resolve) => {
+    server.on('close', () => {
+      void metrics.close().then(resolve);
+    });
   });
-  return server;
+  return { server, closed };
 }
