@@ -1,0 +1,179 @@
+import { OperationsRunner } from './api/operations.js';
+import { systemClock } from './core/clock.js';
+import type { Clock } from './core/clock.js';
+import { ConfigurationError } from './core/errors.js';
+import { silentLogger } from './core/logger.js';
+import type { ClientLogger } from './core/logger.js';
+import {
+  DEFAULT_API_URL,
+  DEFAULT_INGEST_URL,
+  DEFAULT_MAX_RETRIES,
+  DEFAULT_TIMEOUT_MS,
+  ENVIRONMENT,
+  OPTION_NAMES,
+  checkAppInfo,
+  checkMaxRetries,
+  checkTimeout,
+  clockOf,
+  credential,
+  refuseUnknownOptions,
+} from './core/options.js';
+import type { ClientOptions } from './core/options.js';
+import { maskedSecret, storeSecrets } from './core/secrets.js';
+import type { MetricsTokenProvider } from './core/secrets.js';
+import { checkBaseUrl } from './core/url.js';
+import { createResources } from './generated/resources.js';
+import type { Resources } from './generated/resources.js';
+
+/** What a client holds besides its credentials: read by the sender and the publishers, never part of the client's own properties. */
+export interface ClientState {
+  readonly apiUrl: string;
+  readonly ingestUrl: string;
+  readonly timeout: number;
+  readonly maxRetries: number;
+  readonly appInfo: string | null;
+  readonly fetch: typeof fetch | undefined;
+  readonly logger: ClientLogger;
+  readonly clock: Clock;
+}
+
+const states = new WeakMap<object, ClientState>();
+
+/** The state of a client, for the SDK's own modules. */
+export function stateOf(client: object): ClientState {
+  const state = states.get(client);
+  if (state === undefined) {
+    throw new ConfigurationError('This is not a WatchTower15 client.');
+  }
+  return state;
+}
+
+function environment(): Record<string, string | undefined> {
+  const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process;
+  return proc?.env ?? {};
+}
+
+function inBrowser(): boolean {
+  const win = (globalThis as unknown as { window?: { document?: unknown } }).window;
+  return win?.document !== undefined && win.document !== null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging, @typescript-eslint/no-empty-object-type -- every area of Resources is assigned in the constructor from createResources()
+export interface WatchTower15 extends Resources {}
+
+/**
+ * The WatchTower15 client: three credentials, one transport, typed errors and safe retries (D6). No property of this object holds a credential: they live in a
+ * per-process store keyed by the client, so a dump, `JSON.stringify` or `structuredClone` of it shows none.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- every area of Resources is assigned in the constructor from createResources()
+export class WatchTower15 {
+  /**
+   * A client from `WT15_API_KEY`, `WT15_METRICS_TOKEN`, `WT15_LOGS_TOKEN`, `WT15_API_URL` and `WT15_INGEST_URL` of `process.env` (the first non-empty after
+   * trimming), an override winning. The constructor reads no environment.
+   */
+  static fromEnvironment(overrides: ClientOptions = {}): WatchTower15 {
+    if (typeof overrides !== 'object' || overrides === null) {
+      throw new ConfigurationError('`fromEnvironment()` takes an object of options.');
+    }
+    refuseUnknownOptions(overrides, '`fromEnvironment()`');
+    const env = environment();
+    const merged: Record<string | symbol, unknown> = {};
+    for (const [option, variable] of Object.entries(ENVIRONMENT)) {
+      const value = env[variable];
+      if (typeof value === 'string' && value.trim() !== '') {
+        merged[option] = value;
+      }
+    }
+    for (const name of OPTION_NAMES) {
+      const value = (overrides as Record<string, unknown>)[name];
+      if (value !== undefined) {
+        merged[name] = value;
+      }
+    }
+    for (const symbol of Object.getOwnPropertySymbols(overrides)) {
+      merged[symbol] = (overrides as Record<symbol, unknown>)[symbol];
+    }
+    return new WatchTower15(merged);
+  }
+
+  constructor(options: ClientOptions = {}) {
+    if (typeof options !== 'object' || options === null) {
+      throw new ConfigurationError('The options must be an object.');
+    }
+    refuseUnknownOptions(options, 'The options');
+    if (inBrowser() && options.dangerouslyAllowBrowser !== true) {
+      throw new ConfigurationError(
+        'This looks like a browser (`window.document` exists): a key in a page is a key published. Use the SDK on a server, or pass `dangerouslyAllowBrowser: true` when it holds no real credential.',
+        'dangerouslyAllowBrowser',
+      );
+    }
+    const timeout = options.timeout === undefined ? DEFAULT_TIMEOUT_MS : checkTimeout(options.timeout);
+    const maxRetries = options.maxRetries === undefined ? DEFAULT_MAX_RETRIES : checkMaxRetries(options.maxRetries);
+    const appInfo = options.appInfo === undefined ? null : checkAppInfo(options.appInfo);
+    if (options.fetch !== undefined && typeof options.fetch !== 'function') {
+      throw new ConfigurationError('`fetch` must be a function.', 'fetch');
+    }
+    if (
+      options.logger !== undefined &&
+      !(
+        typeof options.logger === 'object' &&
+        options.logger !== null &&
+        ['debug', 'info', 'warn', 'error'].every((m) => typeof (options.logger as unknown as Record<string, unknown>)[m] === 'function')
+      )
+    ) {
+      throw new ConfigurationError('`logger` must have `debug`, `info`, `warn` and `error` methods.', 'logger');
+    }
+    const clock = clockOf(options) ?? systemClock;
+    if (typeof clock.now !== 'function' || typeof clock.sleep !== 'function') {
+      throw new ConfigurationError('The clock must have `now()` and `sleep()`.');
+    }
+    const apiKey = credential(options.apiKey, 'apiKey', 'api_key');
+    let metricsToken: MetricsTokenProvider | string | null;
+    if (typeof options.metricsToken === 'function') {
+      metricsToken = options.metricsToken;
+    } else {
+      metricsToken = credential(options.metricsToken, 'metricsToken', 'metrics_token');
+    }
+    const logsToken = credential(options.logsToken, 'logsToken', 'logs_token');
+    const apiUrl = checkBaseUrl(options.apiUrl ?? DEFAULT_API_URL, 'apiUrl');
+    const ingestUrl = checkBaseUrl(options.ingestUrl ?? DEFAULT_INGEST_URL, 'ingestUrl');
+
+    storeSecrets(this, apiKey, metricsToken, logsToken);
+    states.set(this, {
+      apiUrl,
+      ingestUrl,
+      timeout,
+      maxRetries,
+      appInfo,
+      fetch: options.fetch,
+      logger: options.logger ?? silentLogger,
+      clock,
+    });
+    Object.assign(this, createResources(new OperationsRunner()));
+  }
+
+  /** What a dump of the client shows: each credential masked, the settings as they are. */
+  toJSON(): Record<string, unknown> {
+    const state = stateOf(this);
+    return {
+      apiKey: maskedSecret(this, 'api'),
+      metricsToken: maskedSecret(this, 'metrics'),
+      logsToken: maskedSecret(this, 'logs'),
+      apiUrl: state.apiUrl,
+      ingestUrl: state.ingestUrl,
+      timeout: state.timeout,
+      maxRetries: state.maxRetries,
+      appInfo: state.appInfo,
+    };
+  }
+}
+
+// `util.inspect` shows the masked form, never a credential (D6). Not a declared member: it is no public API.
+Object.defineProperty(WatchTower15.prototype, Symbol.for('nodejs.util.inspect.custom'), {
+  value: function inspectWatchTower15(this: WatchTower15): Record<string, unknown> {
+    return { WatchTower15: this.toJSON() };
+  },
+  enumerable: false,
+});
+
+export default WatchTower15;

@@ -1,4 +1,13 @@
 export { VERSION } from './core/version.js';
 export { toDate } from './api/types.js';
 export type { EpochMillis, RequestOptions, WriteRequestOptions } from './api/types.js';
+export { WatchTower15 } from './client.js';
+export { default } from './client.js';
+export type { ClientOptions } from './core/options.js';
+export type { ClientLogger } from './core/logger.js';
+export type { MetricsTokenProvider } from './core/secrets.js';
+export { CredentialFormat } from './core/credentials.js';
+export type { CredentialKind } from './core/credentials.js';
+export { ConfigurationError, InvalidPayloadError, WatchTower15Error } from './core/errors.js';
+export type { Resources } from './generated/resources.js';
 export * from './generated/index.js';
