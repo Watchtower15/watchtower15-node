@@ -41,3 +41,7 @@ export { Aggregator } from './metrics/aggregator.js';
 export type { AggregatorOptions } from './metrics/aggregator.js';
 export { FlushReport } from './metrics/report.js';
 export type { StopReason } from './metrics/report.js';
+export { LogShipper } from './logs/ship.js';
+export type { LogLineInput, LogShipperOptions, ShipResult } from './logs/ship.js';
+export { Logger, LOG_LEVELS } from './logs/logger.js';
+export type { LoggerOptions } from './logs/logger.js';
