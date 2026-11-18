@@ -8,6 +8,29 @@ export type { ClientLogger } from './core/logger.js';
 export type { MetricsTokenProvider } from './core/secrets.js';
 export { CredentialFormat } from './core/credentials.js';
 export type { CredentialKind } from './core/credentials.js';
-export { ConfigurationError, InvalidPayloadError, WatchTower15Error } from './core/errors.js';
+export {
+  APIConnectionError,
+  APIConnectionTimeoutError,
+  APIError,
+  APIUserAbortError,
+  AuthenticationError,
+  ConfigurationError,
+  DailyLimitError,
+  InvalidPayloadError,
+  InvalidRequestError,
+  LimitReachedError,
+  LogVolumeLimitError,
+  NotFoundError,
+  PayloadTooLargeError,
+  PaymentRequiredError,
+  PermissionDeniedError,
+  RateLimitError,
+  ServerError,
+  ServiceUnavailableError,
+  UnexpectedResponseError,
+  WaiterTimeoutError,
+  WatchTower15Error,
+} from './core/errors.js';
+export type { RateLimitInfo, ResponseInfo } from './http/response-info.js';
 export type { Resources } from './generated/resources.js';
 export * from './generated/index.js';
