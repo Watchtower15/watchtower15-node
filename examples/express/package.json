@@ -1,0 +1,16 @@
+{
+  "name": "watchtower15-example-express",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WatchTower15 in an Express 5 app: one client per process, the aggregator closed when the server closes.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  }
+}

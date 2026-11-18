@@ -1,0 +1,16 @@
+{
+  "name": "watchtower15-example-fastify",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WatchTower15 in a Fastify 5 app: the aggregator closed on onClose, Fastify's own pino shipping to WatchTower15 through @watchtower15/pino.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fastify": "5.12.8"
+  }
+}

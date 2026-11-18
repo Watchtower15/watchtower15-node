@@ -1,0 +1,18 @@
+{
+  "name": "watchtower15-example-nextjs",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WatchTower15 in a Next.js 16 route handler: the aggregator flushed with after().",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

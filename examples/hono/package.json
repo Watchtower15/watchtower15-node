@@ -1,0 +1,17 @@
+{
+  "name": "watchtower15-example-hono",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WatchTower15 in a Hono app served on Node: the aggregator closed when the server closes.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "hono": "4.13.19",
+    "@hono/node-server": "2.1.9"
+  }
+}
