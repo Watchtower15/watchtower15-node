@@ -50,10 +50,17 @@ try {
   await client.request('GET', '/me');
   check('request() with no key throws', false);
 } catch (error) {
-  check('request() with no key throws ConfigurationError naming WT15_API_KEY', error instanceof sdk.ConfigurationError && String(error.message).includes('WT15_API_KEY'));
+  check(
+    'request() with no key throws ConfigurationError naming WT15_API_KEY',
+    error instanceof sdk.ConfigurationError && String(error.message).includes('WT15_API_KEY'),
+  );
 }
 try {
-  const out = execFileSync(process.execPath, [require.resolve('@watchtower15/sdk/package.json').replace(/package\.json$/, 'dist/cli.mjs'), '--version'], { encoding: 'utf8' });
+  const out = execFileSync(
+    process.execPath,
+    [require.resolve('@watchtower15/sdk/package.json').replace(/package\.json$/, 'dist/cli.mjs'), '--version'],
+    { encoding: 'utf8' },
+  );
   check('the CLI prints its version', /^watchtower15-node\/\S+ node\/\d+\.\d+ \(spec 1\.0\.0\+sha\.[0-9a-f]{12}\)\s*$/.test(out));
 } catch (error) {
   check('the CLI prints its version', false, String(error?.message ?? error).slice(0, 120));
@@ -65,7 +72,9 @@ if (process.env.WT15_API_KEY !== undefined && process.env.WT15_API_KEY !== '') {
     const { response } = await live.me().withResponse();
     check('live me()', response.status === 200, `HTTP ${response.status}`);
     let lists = 0;
-    for (const op of v1.filter((o) => o.method === 'GET' && o.paged && o.path_params.length === 0 && !o.query_params.some((q) => q.required === true))) {
+    for (const op of v1.filter(
+      (o) => o.method === 'GET' && o.paged && o.path_params.length === 0 && !o.query_params.some((q) => q.required === true),
+    )) {
       const page = await live[op.area][op.action]({ limit: 1 });
       lists += 1;
       if (!Array.isArray(page.data)) check(`${op.id} answers a page`, false);
