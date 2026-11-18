@@ -1,5 +1,7 @@
 import type { Clock } from '../core/clock.js';
-import { ConfigurationError } from '../core/errors.js';
+import { APIUserAbortError, ConfigurationError, RateLimitError } from '../core/errors.js';
+import { HOUSE } from '../generated/house.js';
+import type { ResponseInfo } from '../http/response-info.js';
 import { checkRequestOptions } from '../core/options.js';
 import { OPERATIONS } from '../generated/operations.js';
 import type { OperationInfo } from '../generated/operations.js';
@@ -84,7 +86,7 @@ export class OperationsRunner implements OperationRunner {
     pathIds: readonly string[],
     values: object | undefined,
     options: RequestOptions | undefined,
-  ): Promise<{ page: Page<T, M>; response: ApiResult<unknown>['response']; raw: Response }> {
+  ): Promise<{ page: Page<T, M>; response: ResponseInfo; raw: Response }> {
     const { result } = await this.send(operationId, pathIds, values, options);
     const body = result.data;
     const items = Array.isArray(body.data) ? (body.data as T[]) : [];
@@ -98,20 +100,41 @@ export class OperationsRunner implements OperationRunner {
       response: result.response,
       fetchNext: async (next: string): Promise<Page<T, M>> =>
         (await this.fetchPage<T, M>(operationId, pathIds, { ...params(values), cursor: next }, options)).page,
-      pace: (): Promise<void> => this.pace(result.response, options),
+      pace: (): Promise<void> => this.pace(result.response, options, operationId),
     });
     return { page, response: result.response, raw: result.raw };
   }
 
   /**
-   * D13's pacing, before the next page is fetched: when the last answer left no request, wait for the reset if it is within `maxRetryWait`, else throw
-   * `RateLimitError` without sending (a call that could only earn a 429). Row 4.2 fills it.
+   * D13's pacing, before the next page is fetched: when the last answer left no request (`X-RateLimit-Remaining` 0), wait for its reset if that is within the
+   * call's `maxRetryWait` (60,000 ms by default), else throw `RateLimitError` without sending (a call that could only earn a 429).
    */
-  private pace(response: ApiResult<unknown>['response'], options: RequestOptions | undefined): Promise<void> {
-    void response;
-    void options;
-    void this.deps.clock;
-    return Promise.resolve();
+  private async pace(response: ResponseInfo, options: RequestOptions | undefined, operation: string): Promise<void> {
+    const limit = response.rateLimit;
+    if (limit === null || limit.remaining === null || limit.remaining > 0 || limit.resetAt === null) return;
+    const wait = limit.resetAt - this.deps.clock.now();
+    if (wait <= 0) return;
+    const cap = options?.maxRetryWait ?? HOUSE.retry.max_retry_wait_s * 1000;
+    if (wait <= cap) {
+      try {
+        await this.deps.clock.sleep(wait, options?.signal);
+      } catch {
+        throw new APIUserAbortError('WatchTower15 API: the request was aborted.', { operation });
+      }
+      return;
+    }
+    throw new RateLimitError(
+      `The rate limit is spent for another ${Math.floor(wait / 1000)} seconds, longer than the ${Math.floor(cap / 1000)} the call waits; the next page was not requested.`,
+      {
+        status: 429,
+        code: 'rate_limited',
+        requestID: response.requestID,
+        headers: response.headers,
+        operation,
+        retryAfter: Math.ceil(wait / 1000),
+        response,
+      },
+    );
   }
 
   private async send(

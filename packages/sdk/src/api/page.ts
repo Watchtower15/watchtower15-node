@@ -1,3 +1,4 @@
+import { WatchTower15Error } from '../core/errors.js';
 import { APIPromise } from '../http/api-promise.js';
 import type { ResponseInfo } from '../http/response-info.js';
 
@@ -33,18 +34,33 @@ export class Page<T, M = unknown> implements AsyncIterable<T> {
     this.pace = init.pace;
   }
 
+  /** Whether another page follows this one. */
   hasNextPage(): boolean {
-    void this.fetchNext;
-    void this.pace;
-    throw new Error('not implemented');
+    return this.nextCursor !== null;
   }
 
-  getNextPage(): Promise<Page<T, M>> {
-    throw new Error('not implemented');
+  /**
+   * The page after this one, fetched with the same params and the cursor, after D13's pacing.
+   *
+   * @throws WatchTower15Error when this is the last page: check `hasNextPage()` first
+   */
+  async getNextPage(): Promise<Page<T, M>> {
+    if (this.nextCursor === null) {
+      throw new WatchTower15Error('There is no next page: check `hasNextPage()` before calling `getNextPage()`.');
+    }
+    await this.pace();
+    return this.fetchNext(this.nextCursor);
   }
 
-  [Symbol.asyncIterator](): AsyncIterator<T> {
-    throw new Error('not implemented');
+  /** Every item of this page and of all the pages after it, lazily: the next page is requested only when the current one is used up. */
+  async *[Symbol.asyncIterator](): AsyncGenerator<T, void, undefined> {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the walk moves from page to page
+    let page: Page<T, M> = this;
+    for (;;) {
+      yield* page.data;
+      if (page.nextCursor === null) return;
+      page = await page.getNextPage();
+    }
   }
 }
 
@@ -53,7 +69,10 @@ export type PageItem<P> = P extends Page<infer T, unknown> ? T : never;
 
 /** What a paged operation returns: `await` it for the first `Page`, or `for await` it for every item, paced (D13). */
 export class PagePromise<P extends Page<unknown, unknown>> extends APIPromise<P> implements AsyncIterable<PageItem<P>> {
-  [Symbol.asyncIterator](): AsyncIterator<PageItem<P>> {
-    throw new Error('not implemented');
+  async *[Symbol.asyncIterator](): AsyncGenerator<PageItem<P>, void, undefined> {
+    const first: Page<unknown, unknown> = await this;
+    for await (const item of first) {
+      yield item as PageItem<P>;
+    }
   }
 }
