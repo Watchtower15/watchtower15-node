@@ -1,5 +1,6 @@
 import { stateOf } from '../client.js';
 import type { WatchTower15 } from '../client.js';
+import { addExitHook } from '../core/exit-hooks.js';
 import { clockOf } from '../core/options.js';
 import type { ClientLogger } from '../core/logger.js';
 import { HOUSE } from '../generated/house.js';
@@ -24,8 +25,8 @@ export interface AggregatorOptions {
   maxRequests?: number;
   /** The time limit of one request in milliseconds: 500 to 10000; 3000 when absent. */
   timeout?: number;
-  /** How often the timer looks for a closed bucket, in milliseconds; 10000 when absent. */
-  flushIntervalMs?: number;
+  /** How often the timer looks for a closed bucket, in milliseconds; 10000 when absent; `false` turns the timer off. */
+  flushIntervalMs?: number | false;
   /** Where a flush that needs attention logs; the client's logger when absent. */
   logger?: ClientLogger;
 }
@@ -56,7 +57,10 @@ export class Aggregator {
   readonly #flusher: Flusher;
   readonly #clock: ReturnType<typeof stateOf>['clock'];
   readonly #ttlBuckets: number;
-  readonly #flushIntervalMs: number;
+  readonly #flushIntervalMs: number | false;
+  #timer: unknown = null;
+  #closed = false;
+  #exitHook: (() => void) | null = null;
 
   constructor(options: AggregatorOptions) {
     const state = stateOf(options.client);
@@ -65,8 +69,9 @@ export class Aggregator {
     const maxBuckets = Math.trunc(clamp(options.maxBuckets, AGG.max_buckets, AGG.max_buckets_clamp));
     const maxRequests = Math.trunc(clamp(options.maxRequests, AGG.max_requests, AGG.max_requests_clamp));
     const timeout = clamp(options.timeout, AGG.timeout_s * 1000, [500, 10_000]);
+    const interval = options.flushIntervalMs;
     this.#flushIntervalMs =
-      Number.isFinite(options.flushIntervalMs) && (options.flushIntervalMs ?? 0) > 0 ? (options.flushIntervalMs as number) : 10_000;
+      interval === false ? false : typeof interval === 'number' && Number.isFinite(interval) && interval > 0 ? interval : 10_000;
     this.#ttlBuckets = maxBuckets;
     const problems: string[] = [];
     let allow: Record<string, 'count' | 'level'> | null = null;
@@ -132,6 +137,7 @@ export class Aggregator {
       const bucket = this.#bucketNow();
       this.#store.increment(bucket, key, by);
       this.#checkLate(bucket);
+      this.#arm();
     } catch {
       this.#store.count('store');
     }
@@ -147,6 +153,7 @@ export class Aggregator {
       const bucket = this.#bucketNow();
       this.#store.setLevel(bucket, key, value);
       this.#checkLate(bucket);
+      this.#arm();
     } catch {
       this.#store.count('store');
     }
@@ -172,6 +179,33 @@ export class Aggregator {
     }
   }
 
+  /**
+   * Stops the timer and sends every bucket, the open one included, within `timeoutMs` (10000 when absent). Resolves to the `FlushReport` of that final
+   * flush and never rejects; when the timeout passes first it resolves to the report of what the flush had sent by then, its stop reason `max_requests`, and
+   * the buckets not yet sent are kept.
+   */
+  async close(options: { timeoutMs?: number } = {}): Promise<FlushReport> {
+    try {
+      this.#closed = true;
+      this.#disarm();
+      const timeoutMs = typeof options.timeoutMs === 'number' && options.timeoutMs >= 0 ? options.timeoutMs : 10_000;
+      const flushed = this.flush({ final: true });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), timeoutMs);
+      });
+      const outcome = await Promise.race([flushed, late]);
+      clearTimeout(timer);
+      if (outcome !== 'timeout') return outcome;
+      const run = this.#flusher.current;
+      if (run === null) return await flushed;
+      run.controller.abort();
+      return this.#flusher.snapshot(run, 'max_requests');
+    } catch {
+      return new FlushReport('flushed', { stopReason: 'internal' });
+    }
+  }
+
   /** @internal This aggregator's instance id (16 random bytes, hex): part of every frozen key. */
   get instanceId(): string {
     return this.#store.instanceId;
@@ -183,7 +217,7 @@ export class Aggregator {
   }
 
   /** @internal The interval of the timer, for the lifecycle of row 6.2. */
-  get flushIntervalMs(): number {
+  get flushIntervalMs(): number | false {
     return this.#flushIntervalMs;
   }
 
@@ -200,6 +234,25 @@ export class Aggregator {
   /** What a dump shows: the settings, never the client and so never a credential, masked or not. */
   toJSON(): Record<string, unknown> {
     return { enabled: this.#enabled, heartbeat: this.#heartbeat, allowList: this.#allow, configProblems: this.#configProblems };
+  }
+
+  /** The first `increment()` or `gauge()` starts the flush timer and the `beforeExit` hook; construction starts neither. */
+  #arm(): void {
+    if (this.#closed) return;
+    if (this.#timer === null && this.#flushIntervalMs !== false) {
+      const timer: unknown = setInterval(() => void this.flushIfDue(), this.#flushIntervalMs);
+      (timer as { unref?: () => void }).unref?.();
+      this.#timer = timer;
+    }
+    this.#exitHook ??= addExitHook(() => this.flush({ final: true }));
+  }
+
+  #disarm(): void {
+    if (this.#timer !== null) {
+      clearInterval(this.#timer as Parameters<typeof clearInterval>[0]);
+      this.#timer = null;
+    }
+    this.#exitHook?.();
   }
 
   #bucketNow(): number {

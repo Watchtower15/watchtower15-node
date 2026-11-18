@@ -48,7 +48,17 @@ export interface ClientState {
   readonly sender: Sender;
 }
 
-const states = new WeakMap<object, ClientState>();
+/** One map of client states per process, on `globalThis`, so an `Aggregator` of one build reads a client built by the other (D2, the dual-package hazard). */
+const STATES_KEY = Symbol.for('watchtower15.clients');
+const states: WeakMap<object, ClientState> = (() => {
+  const holder = globalThis as unknown as Record<symbol, WeakMap<object, ClientState> | undefined>;
+  let found = holder[STATES_KEY];
+  if (found === undefined) {
+    found = new WeakMap<object, ClientState>();
+    Object.defineProperty(globalThis, STATES_KEY, { value: found, enumerable: false, writable: false, configurable: false });
+  }
+  return found;
+})();
 const runners = new WeakMap<object, OperationsRunner>();
 
 function runnerOf(client: object): OperationsRunner {

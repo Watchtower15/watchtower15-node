@@ -1,5 +1,6 @@
 import {
   APIError,
+  APIUserAbortError,
   AuthenticationError,
   ConfigurationError,
   InvalidPayloadError,
@@ -210,6 +211,7 @@ export class Flusher {
   /** SDK 03's status table: what an error ends the run with, and what it counts. */
   private outcome(run: FlushRun, error: unknown): 'dropped' | StopReason {
     const { store } = this.deps;
+    if (error instanceof APIUserAbortError) return 'max_requests';
     if (error instanceof InvalidPayloadError || error instanceof SyntaxError) return this.dropChunk(run);
     if (error instanceof AuthenticationError) {
       store.count('auth');
