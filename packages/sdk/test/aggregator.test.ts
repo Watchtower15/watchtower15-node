@@ -164,12 +164,18 @@ describe('M3 SDK 03 status table', () => {
 
   it('reports locked while a run is in flight, disabled when disabled, and max_requests past maxRequests, keeping the rest', async () => {
     let release: (r: Response) => void = () => undefined;
-    const hung = (): Promise<Response> => new Promise<Response>((resolve) => (release = resolve));
+    let started: () => void = () => undefined;
+    const requested = new Promise<void>((resolve) => (started = resolve));
+    const hung = (): Promise<Response> =>
+      new Promise<Response>((resolve) => {
+        release = resolve;
+        started();
+      });
     const ctx = setup([hung, ok()]);
     ctx.agg.increment('orders');
     ctx.time.now = 12 * MINUTE;
     const first = ctx.agg.flush();
-    await new Promise((r) => setTimeout(r, 10));
+    await requested;
     expect((await ctx.agg.flush()).status).toBe('locked');
     release(ok());
     expect((await first).bucketsSent).toBe(1);

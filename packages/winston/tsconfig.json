@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "composite": true, "rootDir": ".", "noEmit": true },
+  "compilerOptions": { "noEmit": true },
   "include": ["src", "test", "tsdown.config.ts"]
 }
