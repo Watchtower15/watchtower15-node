@@ -169,7 +169,7 @@ export class WatchTower15 {
       }),
     };
     states.set(this, state);
-    Object.assign(this, createResources(new OperationsRunner()));
+    Object.assign(this, createResources(new OperationsRunner({ sender: state.sender, apiUrl, clock })));
   }
 
   /**

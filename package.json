@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "typecheck": "tsc -b --noEmit",
     "build": "npm run build -w @watchtower15/sdk && npm run build -w @watchtower15/pino && npm run build -w @watchtower15/winston && npm run build -w @watchtower15/nestjs",
     "test:unit": "vitest run --project unit",

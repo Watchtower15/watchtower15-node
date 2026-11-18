@@ -9,6 +9,8 @@ export interface PageInit<T, M> {
   readonly meta: M;
   readonly response: ResponseInfo;
   readonly fetchNext: (cursor: string) => Promise<Page<T, M>>;
+  /** Waits, or throws, as D13's pacing says, before the next page is fetched. */
+  readonly pace: () => Promise<void>;
 }
 
 /** One page of a list (D13): `data`, `nextCursor`, `total`, `meta`, `hasNextPage()` and `getNextPage()`; `for await` walks this page and every later one. */
@@ -19,6 +21,7 @@ export class Page<T, M = unknown> implements AsyncIterable<T> {
   readonly meta: M;
   readonly response: ResponseInfo;
   private readonly fetchNext: (cursor: string) => Promise<Page<T, M>>;
+  private readonly pace: () => Promise<void>;
 
   constructor(init: PageInit<T, M>) {
     this.data = init.data;
@@ -27,10 +30,12 @@ export class Page<T, M = unknown> implements AsyncIterable<T> {
     this.meta = init.meta;
     this.response = init.response;
     this.fetchNext = init.fetchNext;
+    this.pace = init.pace;
   }
 
   hasNextPage(): boolean {
     void this.fetchNext;
+    void this.pace;
     throw new Error('not implemented');
   }
 
