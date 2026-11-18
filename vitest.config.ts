@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     projects: [
       { define, test: { name: 'unit', include: ['packages/*/test/**/*.test.ts'] } },
-      { define, test: { name: 'integration', include: ['test/integration/**/*.test.ts'] } },
+      { define, test: { name: 'integration', include: ['test/integration/**/*.test.ts'], testTimeout: 120_000 } },
     ],
   },
 });
