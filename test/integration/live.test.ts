@@ -15,6 +15,7 @@ import {
 import type { MeView } from '@watchtower15/sdk';
 
 const ZERO = '00000000-0000-4000-8000-000000000000';
+const LOG_LINE_OPS = ['public.logs.context', 'public.logs.view'];
 const LISTS: Readonly<Record<string, string>> = {
   server_uuid: 'servers',
   domain_uuid: 'domains',
@@ -127,13 +128,18 @@ describe('the Node SDK against the stack', () => {
         }
         args.push(value);
       }
-      const params: Record<string, unknown> = op.paged ? { limit: 1 } : {};
+      // limit only where the operation takes one: a paged list may take none (GET /alarm-rules), and the API refuses an unknown parameter
+      const params: Record<string, unknown> = op.paged && op.query_params.some((q) => q.name === 'limit') ? { limit: 1 } : {};
       for (const q of op.query_params.filter((x) => x.required === true)) {
         if (q.name === 'entity_type') params.entity_type = 'server';
         else if (q.name === 'entity_uuid') {
           const server = await firstUuid('servers');
           params.entity_uuid = server === '' ? ZERO : server;
           zero = zero || server === '';
+        } else if (LOG_LINE_OPS.includes(op.id) && (q.name === 'uuid' || q.name === 'at')) {
+          // a log entry's neighbours: no entry is known here, so the zero uuid is asked and the answer is the 422 of a missing one
+          params[q.name] = q.name === 'uuid' ? ZERO : '2026-01-01T00:00:00Z';
+          zero = true;
         } else {
           const value = q.type.kind === 'enum' ? ir.enums.find((e) => e.name === q.type.enum)?.values[0]?.value : undefined;
           if (value === undefined) throw new Error(`${op.id}: the required parameter ${q.name} has no rule`);
@@ -147,7 +153,8 @@ describe('the Node SDK against the stack', () => {
         return method.call(dyn[op.area], ...args, params);
       };
       if (zero) {
-        await expect(Promise.resolve(call()), op.id).rejects.toBeInstanceOf(NotFoundError);
+        // a missing log line is the API's 422 on `uuid`
+        await expect(Promise.resolve(call()), op.id).rejects.toBeInstanceOf(LOG_LINE_OPS.includes(op.id) ? InvalidRequestError : NotFoundError);
       } else {
         const { data } = await call().withResponse();
         expect(data, op.id).toBeDefined();
