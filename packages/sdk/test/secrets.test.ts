@@ -22,7 +22,9 @@ describe('C3 no credential anywhere', () => {
       expect(text).not.toContain(secret);
     }
     expect(text).toContain(CredentialFormat.mask(KEY));
-    expect(Object.getOwnPropertyNames(client).join(',')).not.toMatch(/key|token|secret/i);
+    // The API's own resource `userApiKeys` (the account's API keys listing, public.userApiKeys.*) is a resource name, never a credential's property.
+    const properties = Object.getOwnPropertyNames(client).filter((name) => name !== 'userApiKeys');
+    expect(properties.join(',')).not.toMatch(/key|token|secret/i);
   });
 
   it('carries no credential into a structuredClone, whether it throws or not', () => {
