@@ -154,7 +154,9 @@ describe('the Node SDK against the stack', () => {
       };
       if (zero) {
         // a missing log line is the API's 422 on `uuid`
-        await expect(Promise.resolve(call()), op.id).rejects.toBeInstanceOf(LOG_LINE_OPS.includes(op.id) ? InvalidRequestError : NotFoundError);
+        await expect(Promise.resolve(call()), op.id).rejects.toBeInstanceOf(
+          LOG_LINE_OPS.includes(op.id) ? InvalidRequestError : NotFoundError,
+        );
       } else {
         const { data } = await call().withResponse();
         expect(data, op.id).toBeDefined();
