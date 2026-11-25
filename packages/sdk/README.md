@@ -12,7 +12,7 @@ import { WatchTower15 } from '@watchtower15/sdk';
 
 const wt15 = WatchTower15.fromEnvironment({ appInfo: 'billing/2.4.1' });
 const me = await wt15.me();
-for await (const server of wt15.servers.list({ limit: 100 })) {
+for await (const server of wt15.servers.list({ per_page: 100 })) {
   console.log(server.name, server.health_status);
 }
 ```
@@ -31,6 +31,20 @@ checks the credentials in your environment.
 
 The other packages: `@watchtower15/pino` and `@watchtower15/winston` (log transports), `@watchtower15/nestjs` (a NestJS module). Guides and the reference are on the
 developer site: <https://developer.watchtower15.com/sdks/node/>.
+
+## Paging
+
+A list method answers a `Page`: `data`, `total` and `meta`, `hasNextPage()` and `getNextPage()`, and `for await` walks every item of every page, fetching the next
+page only when it reaches it. Most lists page by number: a page carries `currentPage`, `perPage` and `lastPage`, and the next one is asked for with `page`, the same
+params kept (`per_page` sets the page size; `limit` is the same). Log search and a service's scans and runs page by time: a page carries `nextCursor`, sent back as
+`cursor`. `hasNextPage()`, `getNextPage()` and `for await` follow whichever form the answer has.
+
+### Paging in 1.0.1
+
+The API's page lists moved from `cursor` and `next_cursor` to `page` and `per_page`, and answer `current_page`, `per_page`, `last_page` and `total`; log search and a
+service's scans and runs keep their cursor. 1.0.1 reads both forms, and `Page` gains `currentPage`, `perPage` and `lastPage`. The list methods' params lose
+`cursor` and gain `page` and `per_page`. 1.0.0 sees no `next_cursor` on a page list and stops after its first page, without an error: upgrade. WatchTower15 ships
+this as a patch, although the policy below makes a change to the params a major release, because the API changed its lists.
 
 ## Support policy
 

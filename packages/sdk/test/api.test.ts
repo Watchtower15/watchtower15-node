@@ -44,7 +44,7 @@ describe('the operations runner', () => {
 
 describe('G9 the query', () => {
   it('sorts the keys, leaves out null and undefined, lists as name[]=v, booleans 1 and 0, a Date as epoch ms, RFC 3986 for strings', async () => {
-    const { client, calls } = clientWith([json(200, { data: [], next_cursor: null })]);
+    const { client, calls } = clientWith([json(200, { data: [], current_page: 1, per_page: 25, last_page: 1, total: 0 })]);
     const when = new Date(1_700_000_123_456);
     await client.servers.list({ f: "!'()* &/", b: ['x', null, 'y'], e: when, c: true, d: false, g: null, h: undefined } as never);
     expect(calls[0]?.url).toBe(`${BASE}/servers?b[]=x&b[]=y&c=1&d=0&e=1700000123456&f=%21%27%28%29%2A%20%26%2F`);
