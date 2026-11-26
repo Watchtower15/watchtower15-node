@@ -83,6 +83,22 @@ async function firstUuid(area: string): Promise<string> {
   return first[area] ?? '';
 }
 
+// The first line of the log search: its uuid and its time, both '' when the organisation has no line (WT15-API-00028: the line reads take a line's
+// `uuid` and the `at` that bounds its lookup). Read once.
+let firstLine: { uuid: string; time: string } | undefined;
+
+async function firstLogLine(): Promise<{ uuid: string; time: string }> {
+  if (firstLine === undefined) {
+    const page = (await dyn.logs?.search?.({ limit: 1 })) as { data: { uuid?: unknown; time?: unknown }[] } | undefined;
+    const line = page?.data[0];
+    firstLine =
+      line !== undefined && typeof line.uuid === 'string' && typeof line.time === 'string'
+        ? { uuid: line.uuid, time: line.time }
+        : { uuid: '', time: '' };
+  }
+  return firstLine;
+}
+
 async function until<T>(attempt: () => Promise<T>, ok: (value: T) => boolean, tries = 15, pauseMs = 2000): Promise<T> {
   let last = await attempt();
   for (let n = 1; n < tries && !ok(last); n += 1) {
@@ -114,6 +130,8 @@ describe('the Node SDK against the stack', () => {
               ? undefined
               : ((await dyn.domains?.scans?.(domain, { type: 'dns', limit: 1 })) as { data: { uuid?: string }[] } | undefined);
           value = scans?.data[0]?.uuid ?? '';
+        } else if (p.name === 'line_uuid') {
+          value = (await firstLogLine()).uuid;
         } else if (LISTS[p.name] !== undefined) {
           value = await firstUuid(LISTS[p.name] ?? '');
         } else if (p.type.kind === 'enum') {
@@ -130,7 +148,14 @@ describe('the Node SDK against the stack', () => {
       const params: Record<string, unknown> = op.paged ? { limit: 1 } : {};
       for (const q of op.query_params.filter((x) => x.required === true)) {
         if (q.name === 'entity_type') params.entity_type = 'server';
-        else if (q.name === 'entity_uuid') {
+        else if (q.name === 'uuid' && op.id === 'public.logs.context') {
+          const { uuid } = await firstLogLine();
+          params.uuid = uuid === '' ? ZERO : uuid;
+          zero = zero || uuid === '';
+        } else if (q.name === 'at' && op.id.startsWith('public.logs.')) {
+          const { time } = await firstLogLine();
+          params.at = time === '' ? new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') : time;
+        } else if (q.name === 'entity_uuid') {
           const server = await firstUuid('servers');
           params.entity_uuid = server === '' ? ZERO : server;
           zero = zero || server === '';
