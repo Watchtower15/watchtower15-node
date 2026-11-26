@@ -62,7 +62,10 @@ test run. All four packages move to 1.0.1; the `@watchtower15/sdk` range of `pin
   a server profile's alarm templates (list, create, update, delete, `preview-propagation` and `propagate`), `auditActors` and
   `auditCategories` (`GET`), `logs.context`, `logs.groups` and a log line by its UUID (`GET /v1/logs/{line_uuid}`), a Service's runs
   (`GET /services/{service_uuid}/runs` and `…/runs/{run_uuid}`), and the signed-in user's `GET /user/ai-clients` and
-  `GET /user/api-keys`. Each is a new method on its area's resource; no existing name changes.
+  `GET /user/api-keys`. Each is a new method on its area's resource; no existing name changes. The release also carries what the API
+  added for the Windows agent: a server profile's `os` (`linux` or `windows`, fixed at creation; also a filter of
+  `serverProfiles.list()`), the `channel`, `event_ids` and `min_level` of a profile's log source and its new `windows_event_log`
+  type, the `os` filter and the rules' `applies_to_os` on `alarmRules.list()`, and `memory_commit_percent` in a server's latest sample.
 
 ## What becomes public
 
