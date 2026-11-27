@@ -15,7 +15,6 @@ import {
 import type { MeView } from '@watchtower15/sdk';
 
 const ZERO = '00000000-0000-4000-8000-000000000000';
-const LOG_LINE_OPS = ['public.logs.context', 'public.logs.view'];
 const LISTS: Readonly<Record<string, string>> = {
   server_uuid: 'servers',
   domain_uuid: 'domains',
@@ -93,6 +92,9 @@ async function until<T>(attempt: () => Promise<T>, ok: (value: T) => boolean, tr
   return last;
 }
 
+/** The operations that read one log line by its uuid and time: no line is seeded to read, so each answers the unknown line's own refusal (422). */
+const LOG_LINE_OPS = new Set(['public.logs.context', 'public.logs.view']);
+
 describe('the Node SDK against the stack', () => {
   it("V1 me() answers demo-org and the key's scopes", async () => {
     const me: MeView = await client.me();
@@ -136,9 +138,9 @@ describe('the Node SDK against the stack', () => {
           const server = await firstUuid('servers');
           params.entity_uuid = server === '' ? ZERO : server;
           zero = zero || server === '';
-        } else if (LOG_LINE_OPS.includes(op.id) && (q.name === 'uuid' || q.name === 'at')) {
-          // a log entry's neighbours: no entry is known here, so the zero uuid is asked and the answer is the 422 of a missing one
-          params[q.name] = q.name === 'uuid' ? ZERO : '2026-01-01T00:00:00Z';
+        } else if (LOG_LINE_OPS.has(op.id) && (q.name === 'at' || q.name === 'uuid')) {
+          // A log line's context needs a real line (its uuid and its time): none is seeded to read, so the unknown line must be a typed refusal.
+          params[q.name] = q.name === 'at' ? new Date().toISOString() : ZERO;
           zero = true;
         } else {
           const value = q.type.kind === 'enum' ? ir.enums.find((e) => e.name === q.type.enum)?.values[0]?.value : undefined;
@@ -153,10 +155,8 @@ describe('the Node SDK against the stack', () => {
         return method.call(dyn[op.area], ...args, params);
       };
       if (zero) {
-        // a missing log line is the API's 422 on `uuid`
-        await expect(Promise.resolve(call()), op.id).rejects.toBeInstanceOf(
-          LOG_LINE_OPS.includes(op.id) ? InvalidRequestError : NotFoundError,
-        );
+        // An unknown log line is refused by its own rules (422), every other unknown record is a 404.
+        await expect(Promise.resolve(call()), op.id).rejects.toBeInstanceOf(LOG_LINE_OPS.has(op.id) ? InvalidRequestError : NotFoundError);
       } else {
         const { data } = await call().withResponse();
         expect(data, op.id).toBeDefined();
