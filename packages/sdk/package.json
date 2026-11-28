@@ -1,6 +1,6 @@
 {
   "name": "@watchtower15/sdk",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "The official WatchTower15 SDK for Node.js: the REST API, metric and log ingest, a metrics aggregator, a log shipper and test fakes.",
   "keywords": [
     "watchtower15",
