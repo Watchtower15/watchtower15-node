@@ -39,11 +39,11 @@ page only when it reaches it. Most lists page by number: a page carries `current
 params kept (`per_page` sets the page size; `limit` is the same). Log search and a service's scans and runs page by time: a page carries `nextCursor`, sent back as
 `cursor`. `hasNextPage()`, `getNextPage()` and `for await` follow whichever form the answer has.
 
-### Paging in 1.0.1
+### Paging in 1.0.2
 
 The API's page lists moved from `cursor` and `next_cursor` to `page` and `per_page`, and answer `current_page`, `per_page`, `last_page` and `total`; log search and a
-service's scans and runs keep their cursor. 1.0.1 reads both forms, and `Page` gains `currentPage`, `perPage` and `lastPage`. The list methods' params lose
-`cursor` and gain `page` and `per_page`. 1.0.0 sees no `next_cursor` on a page list and stops after its first page, without an error: upgrade. WatchTower15 ships
+service's scans and runs keep their cursor. 1.0.2 reads both forms, and `Page` gains `currentPage`, `perPage` and `lastPage`. The list methods' params lose
+`cursor` and gain `page` and `per_page`. 1.0.1 and older see no `next_cursor` on a page list and stop after their first page, without an error: upgrade. WatchTower15 ships
 this as a patch, although the policy below makes a change to the params a major release, because the API changed its lists.
 
 ## Support policy
