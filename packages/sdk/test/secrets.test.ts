@@ -1,6 +1,5 @@
 import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { APIResource } from '../src/api/resource.js';
 import { WatchTower15 } from '../src/client.js';
 import { CredentialFormat } from '../src/core/credentials.js';
 import { ConfigurationError } from '../src/core/errors.js';
@@ -23,12 +22,9 @@ describe('C3 no credential anywhere', () => {
       expect(text).not.toContain(secret);
     }
     expect(text).toContain(CredentialFormat.mask(KEY));
-    // An API area is named after the API (`userApiKeys` lists the user's keys) and holds no credential: the client's other own
-    // properties are held to the names.
-    const own = Object.getOwnPropertyNames(client).filter(
-      (name) => !((client as unknown as Record<string, unknown>)[name] instanceof APIResource),
-    );
-    expect(own.join(',')).not.toMatch(/key|token|secret/i);
+    // The API's own resource `userApiKeys` (the account's API keys listing, public.userApiKeys.*) is a resource name, never a credential's property.
+    const properties = Object.getOwnPropertyNames(client).filter((name) => name !== 'userApiKeys');
+    expect(properties.join(',')).not.toMatch(/key|token|secret/i);
   });
 
   it('carries no credential into a structuredClone, whether it throws or not', () => {
