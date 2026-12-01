@@ -18,6 +18,13 @@ npm install @watchtower15/sdk
 **Read-only split: pull requests are not accepted.** This repository is split from a private monorepo on each published release; a change made here would be overwritten.
 Report a problem by email to contact@watchtower15.com.
 
+## Paging in 1.0.2
+
+The API's page lists moved from `cursor` and `next_cursor` to `page` and `per_page` (log search and a service's scans and runs keep their cursor). 1.0.2 of the four
+packages reads both forms: `Page` gains `currentPage`, `perPage` and `lastPage`, and `getNextPage()` and `for await` ask for the next page by `page` on a page list.
+`@watchtower15/sdk` 1.0.1 and older stop after the first page of a page list, without an error: upgrade. It ships as a patch, although the policy below makes the params'
+change a major release, because the API changed its lists.
+
 ## Support policy
 
 - **Node.js.** Every Node.js LTS line from 22.12 is supported until its own end of life (nodejs.org's schedule). Dropping one is a minor release, announced in the

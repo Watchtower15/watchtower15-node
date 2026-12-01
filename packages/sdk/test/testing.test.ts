@@ -9,7 +9,8 @@ describe('T1 FakeClient', () => {
   it('throws naming the operation when nothing is queued, and answers a queued one', async () => {
     const fake = new FakeClient();
     await expect(fake.servers.list()).rejects.toThrow(/public\.servers\.list/);
-    fake.queue('public.servers.list', MockFetch.envelope({ data: [{ uuid: 'u1', name: 'web-1' }], next_cursor: null }));
+    const answer = { data: [{ uuid: 'u1', name: 'web-1' }], current_page: 1, per_page: 25, last_page: 1, total: 1 };
+    fake.queue('public.servers.list', MockFetch.envelope(answer));
     const page = await fake.servers.list();
     expect(page.data).toEqual([{ uuid: 'u1', name: 'web-1' }]);
     fake.assertCalled('public.servers.list', { times: 4 }); // the unanswered call is retried twice as a read is
