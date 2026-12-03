@@ -18,6 +18,13 @@ npm install @watchtower15/sdk
 **Read-only split: pull requests are not accepted.** This repository is split from a private monorepo on each published release; a change made here would be overwritten.
 Report a problem by email to contact@watchtower15.com.
 
+## Paging in 1.0.2
+
+The API's page lists moved from `cursor` and `next_cursor` to `page` and `per_page` (log search and a service's scans and runs keep their cursor). 1.0.2 of the four
+packages reads both forms: `Page` gains `currentPage`, `perPage` and `lastPage`, and `getNextPage()` and `for await` ask for the next page by `page` on a page list.
+`@watchtower15/sdk` 1.0.1 and older stop after the first page of a page list, without an error: upgrade. It ships as a patch, although the policy below makes the params'
+change a major release, because the API changed its lists.
+
 ## Support policy
 
 - **Node.js.** Every Node.js LTS line from 22.12 is supported until its own end of life (nodejs.org's schedule). Dropping one is a minor release, announced in the
@@ -43,12 +50,12 @@ Report a problem by email to contact@watchtower15.com.
   `dangerouslyAllowBrowser` is set.
 - **Security fixes** ship in the newest minor as a patch release at once; report a vulnerability to the address in `SECURITY.md`.
 
-## Changes in 1.0.1
+## Changes in 1.0.6
 
-1.0.1 follows the public API's retirement of the single-check path: a Service is judged on its runs alone, and the fields and the
+1.0.6 follows the public API's retirement of the single-check path: a Service is judged on its runs alone, and the fields and the
 endpoint that served the old check results are gone. WatchTower15 chose to ship the removals as a patch, although the policy above
-makes such a change a major release, because the API removed them and 1.0.0's Services types no longer described a Service or a
-test run. All four packages move to 1.0.1; the `@watchtower15/sdk` range of `pino`, `winston` and `nestjs` stays `^1.0.0`.
+makes such a change a major release, because the API removed them and 1.0.5's Services types no longer described a Service or a
+test run. All four packages move to 1.0.6; the `@watchtower15/sdk` range of `pino`, `winston` and `nestjs` stays `^1.0.0`.
 
 - **Removed.** `services.scans()` (`GET /v1/services/{service_uuid}/scans`), the `ServicesScansItem` model and the `ServicesScansType`
   enum. `latest_reachability` and `latest_response` (and their `Services…LatestReachability` and `Services…LatestResponse` types)
@@ -57,15 +64,7 @@ test run. All four packages move to 1.0.1; the `@watchtower15/sdk` range of `pin
   list's `meta`.
 - **Changed.** A Service carries `last_run` instead: `at`, `duration_ms`, `verdict` (`failing`, `passing`, `pending` or `refused`),
   `failed_reason`, `failed_reason_text` and `failed_step` (`name`, `position`, `uuid`).
-- **Added beyond that.** 21 operations, on 17 paths, that the 1.0.0 spec did not hold: `alarms` (`POST /alarms`; `GET`,
-  `PUT`, `DELETE` on `/alarms/{alarm_uuid}`), `alarmRules` (`GET /alarm-rules`), a server's alarms (`GET /servers/{server_uuid}/alarms`),
-  a server profile's alarm templates (list, create, update, delete, `preview-propagation` and `propagate`), `auditActors` and
-  `auditCategories` (`GET`), `logs.context`, `logs.groups` and a log line by its UUID (`GET /v1/logs/{line_uuid}`), a Service's runs
-  (`GET /services/{service_uuid}/runs` and `…/runs/{run_uuid}`), and the signed-in user's `GET /user/ai-clients` and
-  `GET /user/api-keys`. Each is a new method on its area's resource; no existing name changes. The release also carries what the API
-  added for the Windows agent: a server profile's `os` (`linux` or `windows`, fixed at creation; also a filter of
-  `serverProfiles.list()`), the `channel`, `event_ids` and `min_level` of a profile's log source and its new `windows_event_log`
-  type, the `os` filter and the rules' `applies_to_os` on `alarmRules.list()`, and `memory_commit_percent` in a server's latest sample.
+- **Nothing else changes.** The release adds no operation and no other field, and every other type reads as in 1.0.5.
 
 ## What becomes public
 

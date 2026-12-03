@@ -167,16 +167,23 @@ export class OperationsRunner implements OperationRunner {
     const { result } = await this.send(operationId, pathIds, values, options);
     const body = result.data;
     const items = Array.isArray(body.data) ? (body.data as T[]) : [];
+    // Plan WT15-API-00031 D8: a page list answers `current_page`, `per_page`, `last_page` (the next page is asked for by `page`); a time list answers
+    // `next_cursor` (sent back as `cursor`). Whichever the answer carries is followed.
     const cursor = typeof body.next_cursor === 'string' && body.next_cursor !== '' ? body.next_cursor : null;
-    const total = typeof body.total === 'number' && Number.isInteger(body.total) ? body.total : null;
+    const integer = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) ? value : null);
     const page = new Page<T, M>({
       data: items,
       nextCursor: cursor,
-      total,
+      currentPage: integer(body.current_page),
+      perPage: integer(body.per_page),
+      lastPage: integer(body.last_page),
+      total: integer(body.total),
       meta: (body.meta ?? null) as M,
       response: result.response,
-      fetchNext: async (next: string): Promise<Page<T, M>> =>
-        (await this.fetchPage<T, M>(operationId, pathIds, { ...params(values), cursor: next }, options)).page,
+      fetchNext: async (next: string | number): Promise<Page<T, M>> => {
+        const again = typeof next === 'number' ? { ...params(values), page: next } : { ...params(values), cursor: next };
+        return (await this.fetchPage<T, M>(operationId, pathIds, again, options)).page;
+      },
       pace: (): Promise<void> => this.pace(result.response, options, operationId),
     });
     return { page, response: result.response, raw: result.raw };
