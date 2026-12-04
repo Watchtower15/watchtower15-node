@@ -180,7 +180,7 @@ describe('the Node SDK against the stack', () => {
   it("V4 the API's refusals are the typed errors", async () => {
     await expect(client.servers.view('1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed')).rejects.toBeInstanceOf(NotFoundError);
     await expect(client.servers.list({ limit: 101 })).rejects.toBeInstanceOf(InvalidRequestError);
-    await expect(client.servers.list({ cursor: 'not-a-cursor' })).rejects.toBeInstanceOf(InvalidRequestError);
+    await expect(client.servers.list({ page: 0 })).rejects.toBeInstanceOf(InvalidRequestError);
     const narrow = WatchTower15.fromEnvironment({ apiKey: env('WT15_IT_NARROW_API_KEY') });
     await expect(narrow.domains.list()).rejects.toBeInstanceOf(PermissionDeniedError);
   });

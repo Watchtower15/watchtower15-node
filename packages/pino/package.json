@@ -1,6 +1,6 @@
 {
   "name": "@watchtower15/pino",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "description": "A pino transport that ships logs to WatchTower15.",
   "keywords": [
     "watchtower15",

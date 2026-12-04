@@ -1,6 +1,6 @@
 {
   "name": "@watchtower15/nestjs",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "description": "A NestJS module for WatchTower15: the client, the metrics aggregator and a log forwarder as providers.",
   "keywords": [
     "watchtower15",
