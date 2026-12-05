@@ -148,7 +148,8 @@ describe('the Node SDK against the stack', () => {
         }
         args.push(value);
       }
-      const params: Record<string, unknown> = op.paged ? { limit: 1 } : {};
+      // limit only where the operation takes one: a paged list may take none (GET /alarm-rules), and the API refuses an unknown parameter
+      const params: Record<string, unknown> = op.paged && op.query_params.some((q) => q.name === 'limit') ? { limit: 1 } : {};
       for (const q of op.query_params.filter((x) => x.required === true)) {
         if (q.name === 'entity_type') params.entity_type = 'server';
         else if (q.name === 'uuid' && op.id === 'public.logs.context') {
