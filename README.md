@@ -50,12 +50,12 @@ change a major release, because the API changed its lists.
   `dangerouslyAllowBrowser` is set.
 - **Security fixes** ship in the newest minor as a patch release at once; report a vulnerability to the address in `SECURITY.md`.
 
-## Changes in 1.0.6
+## Changes in 1.0.7
 
-1.0.6 follows the public API's retirement of the single-check path: a Service is judged on its runs alone, and the fields and the
+1.0.7 follows the public API's retirement of the single-check path: a Service is judged on its runs alone, and the fields and the
 endpoint that served the old check results are gone. WatchTower15 chose to ship the removals as a patch, although the policy above
-makes such a change a major release, because the API removed them and 1.0.5's Services types no longer described a Service or a
-test run. All four packages move to 1.0.6; the `@watchtower15/sdk` range of `pino`, `winston` and `nestjs` stays `^1.0.0`.
+makes such a change a major release, because the API removed them and 1.0.6's Services types no longer described a Service or a
+test run. All four packages move to 1.0.7; the `@watchtower15/sdk` range of `pino`, `winston` and `nestjs` stays `^1.0.0`.
 
 - **Removed.** `services.scans()` (`GET /v1/services/{service_uuid}/scans`), the `ServicesScansItem` model and the `ServicesScansType`
   enum. `latest_reachability` and `latest_response` (and their `Services…LatestReachability` and `Services…LatestResponse` types)
@@ -64,7 +64,8 @@ test run. All four packages move to 1.0.6; the `@watchtower15/sdk` range of `pin
   list's `meta`.
 - **Changed.** A Service carries `last_run` instead: `at`, `duration_ms`, `verdict` (`failing`, `passing`, `pending` or `refused`),
   `failed_reason`, `failed_reason_text` and `failed_step` (`name`, `position`, `uuid`).
-- **Nothing else changes.** The release adds no operation and no other field, and every other type reads as in 1.0.5.
+- **Added.** `free`, a new value of the `AccountType` enum (the organisation's billing source: the Free plan).
+- **Nothing else changes.** The release adds no operation and no other field, and every other type reads as in 1.0.6.
 
 ## What becomes public
 
