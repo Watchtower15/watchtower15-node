@@ -50,6 +50,11 @@ change a major release, because the API changed its lists.
   `dangerouslyAllowBrowser` is set.
 - **Security fixes** ship in the newest minor as a patch release at once; report a vulnerability to the address in `SECURITY.md`.
 
+## Changes in 1.0.8
+
+1.0.8 follows the public API's listing and search standard: `domains` loses its `registrar` filter, the Audit list takes `search`, and every `search`
+is 3 characters or more. All four packages move to 1.0.8; the `@watchtower15/sdk` range of `pino`, `winston` and `nestjs` stays `^1.0.0`.
+
 ## Changes in 1.0.7
 
 1.0.7 follows the public API's retirement of the single-check path: a Service is judged on its runs alone, and the fields and the
